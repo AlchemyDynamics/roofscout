@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  phone     String?
+  name      String
+  createdAt DateTime @default(now())
+  orders    Order[]
+}
+
+model Property {
+  id        String  @id @default(cuid())
+  address   String
+  city      String
+  state     String
+  zip       String
+  lat       Float?
+  lng       Float?
+  sqft      Float?
+  orders    Order[]
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  status          String      @default("REQUESTED")
+  requestedDate   DateTime
+  confirmedDate   DateTime?
+  timePreference  String      // morning | afternoon | flexible
+  price           Int         @default(4000) // cents
+  stripeSessionId String?
+  stripePaymentId String?
+  token           String      @unique @default(cuid())
+  waiverAccepted  Boolean     @default(false)
+  waiverAt        DateTime?
+  pilotNote       String?
+  customerId      String
+  customer        Customer    @relation(fields: [customerId], references: [id])
+  propertyId      String
+  property        Property    @relation(fields: [propertyId], references: [id])
+  mediaItems      MediaItem[]
+  report          Report?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model MediaItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id])
+  type      String   // VIDEO | PHOTO
+  url       String
+  filename  String
+  shot      String?  // address_confirm | wide_angle | nadir | section | closeup
+  section   String?  // front | back | left | right | ridge | gutter | chimney
+  createdAt DateTime @default(now())
+}
+
+model Report {
+  id             String    @id @default(cuid())
+  orderId        String    @unique
+  order          Order     @relation(fields: [orderId], references: [id])
+  conditionScore Int       // 0-100
+  summary        String
+  findings       String    // JSON string of findings array
+  pdfUrl         String?
+  deliveredAt    DateTime?
+  createdAt      DateTime  @default(now())
+}
