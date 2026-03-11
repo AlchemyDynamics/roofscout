@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { readFile } from 'fs/promises'
+import path from 'path'
 import { prisma } from '@/lib/prisma'
 import { analyzeRoofImages } from '@/lib/analysis'
 import { sendReport } from '@/lib/resend'
 import { generatePortalUrl } from '@/lib/utils'
+
+const MIME: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  heic: 'image/heic',
+}
 
 export async function POST(
   req: NextRequest,
@@ -16,13 +26,24 @@ export async function POST(
   })
 
   if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+  if (order.status !== 'PROCESSING') {
+    return NextResponse.json({ error: 'Order is not ready for analysis' }, { status: 400 })
+  }
 
-  // Get photo URLs for analysis (photos only, up to 10)
+  // Read photos from disk and encode as base64 — OpenAI can't reach localhost URLs
   const photoItems = order.mediaItems.filter((m) => m.type === 'PHOTO').slice(0, 10)
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL!
-  const imageUrls = photoItems.map((m) => `${baseUrl}${m.url}`)
 
-  const analysis = await analyzeRoofImages(imageUrls)
+  const imageDataUrls = await Promise.all(
+    photoItems.map(async (item) => {
+      const filePath = path.join(process.cwd(), 'uploads', id, item.filename)
+      const buffer = await readFile(filePath)
+      const ext = item.filename.split('.').pop()?.toLowerCase() ?? 'jpeg'
+      const mime = MIME[ext] ?? 'image/jpeg'
+      return `data:${mime};base64,${buffer.toString('base64')}`
+    })
+  )
+
+  const analysis = await analyzeRoofImages(imageDataUrls)
 
   const report = await prisma.report.create({
     data: {

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { formatDateShort } from '@/lib/utils'
 import { toast } from 'sonner'
+import MediaUploader from './MediaUploader'
 
 interface Order {
   id: string
@@ -176,14 +177,29 @@ export default function OrderCard({
             </button>
           )}
 
+          {order.status === 'IN_PROGRESS' && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                Upload Inspection Media
+              </p>
+              <MediaUploader orderId={order.id} onComplete={onRefresh} />
+            </div>
+          )}
+
           {order.status === 'PROCESSING' && (
-            <button
-              onClick={handleAnalyze}
-              disabled={loading}
-              className="w-full bg-indigo-500 hover:bg-indigo-400 disabled:bg-slate-300 text-white font-semibold py-2 rounded-lg transition-colors text-sm"
-            >
-              {loading ? 'Analyzing...' : 'Run AI Analysis & Send Report'}
-            </button>
+            <div className="space-y-3">
+              <div className="bg-indigo-50 rounded-lg p-3 text-sm text-indigo-800">
+                <p className="font-semibold mb-0.5">Media upload complete</p>
+                <p className="text-indigo-600 text-xs">Run AI analysis to generate and deliver the report.</p>
+              </div>
+              <button
+                onClick={handleAnalyze}
+                disabled={loading}
+                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-lg transition-colors text-sm"
+              >
+                {loading ? 'Analyzing… (may take 30–60s)' : 'Run AI Analysis & Send Report'}
+              </button>
+            </div>
           )}
 
           {order.status === 'DELIVERED' && order.report && (
