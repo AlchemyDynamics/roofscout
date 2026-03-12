@@ -61,6 +61,11 @@ export async function POST(
 
   const portalUrl = generatePortalUrl(order.token)
   const address = `${order.property.address}, ${order.property.city}, ${order.property.state}`
+  const urgentCount  = analysis.findings.filter((f) => f.severity === 'urgent').length
+  const monitorCount = analysis.findings.filter((f) => f.severity === 'monitor').length
+  const inspectedDate = order.confirmedDate
+    ? order.confirmedDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    : undefined
 
   await sendReport(
     order.customer.email,
@@ -68,7 +73,10 @@ export async function POST(
     address,
     portalUrl,
     analysis.conditionScore,
-    analysis.summary
+    analysis.summary,
+    urgentCount,
+    monitorCount,
+    inspectedDate
   )
 
   await prisma.report.update({
