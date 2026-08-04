@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { requirePilot } from '@/lib/auth'
 
 // Pilot taps "Upload Complete" — transitions order to PROCESSING
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = requirePilot(req)
+  if (denied) return denied
+
   const { id } = await params
 
   const order = await prisma.order.findUnique({

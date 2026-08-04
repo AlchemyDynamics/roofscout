@@ -3,11 +3,15 @@ import { prisma } from '@/lib/prisma'
 import { sendConfirmation } from '@/lib/resend'
 import { smsCustomer } from '@/lib/twilio'
 import { formatDate } from '@/lib/utils'
+import { requirePilot } from '@/lib/auth'
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = requirePilot(req)
+  if (denied) return denied
+
   const { id } = await params
   const { confirmedDate, pilotNote } = await req.json()
 

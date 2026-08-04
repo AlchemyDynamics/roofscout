@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { smsCustomer } from '@/lib/twilio'
+import { requirePilot } from '@/lib/auth'
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = requirePilot(req)
+  if (denied) return denied
+
   const { id } = await params
 
   const order = await prisma.order.update({
